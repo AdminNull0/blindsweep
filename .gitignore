@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.wrangler/
+contracts-hh/artifacts/
+contracts-hh/cache/
+contracts-hh/types/
+contracts-hh/fhevmTemp/
+contracts-hh/coverage/
+contracts-hh/deployments/localhost/
+contracts-hh/deployments/hardhat/
+.env
+*.log

@@ -1,0 +1,113 @@
+{
+  "contract": "0x1274eEDdEC8028C679739e66d825863B729e5cEc",
+  "gameId": "1",
+  "log": [
+    {
+      "k": "player",
+      "v": "0x06D4BDb91b211386076473bC8d1086dd0BeBA16a",
+      "at": "2026-12-13T04:26:40.698Z"
+    },
+    {
+      "k": "balance ETH",
+      "v": "0.049993761407318003",
+      "at": "2026-12-13T04:26:40.887Z"
+    },
+    {
+      "k": "startGame",
+      "v": {
+        "tx": "0x4fe9a394200a4a2afa9af1a62fd940811312efc27dcb25ac96fad58809bef267",
+        "gas": "3196244",
+        "gameId": "1"
+      },
+      "at": "2026-12-13T04:26:51.299Z"
+    },
+    {
+      "k": "mines (decrypted by player only)",
+      "v": "9",
+      "at": "2026-12-13T04:26:57.866Z"
+    },
+    {
+      "k": "openCells [0,7,56,63,27,36]",
+      "v": {
+        "tx": "0x28ca4504f089473c40d00fa360524dfa4e431a7b161b1d39267dd0d9564c7116",
+        "gas": "8760040",
+        "secondsToAnswers": 18
+      },
+      "at": "2026-12-13T04:27:15.927Z"
+    },
+    {
+      "k": "  cell 0",
+      "v": {
+        "isMine": false,
+        "neighbours": "0"
+      },
+      "at": "2026-12-13T04:27:15.927Z"
+    },
+    {
+      "k": "  cell 7",
+      "v": {
+        "isMine": false,
+        "neighbours": "1"
+      },
+      "at": "2026-12-13T04:27:15.928Z"
+    },
+    {
+      "k": "  cell 56",
+      "v": {
+        "isMine": false,
+        "neighbours": "0"
+      },
+      "at": "2026-12-13T04:27:15.928Z"
+    },
+    {
+      "k": "  cell 63",
+      "v": {
+        "isMine": false,
+        "neighbours": "0"
+      },
+      "at": "2026-12-13T04:27:15.928Z"
+    },
+    {
+      "k": "  cell 27",
+      "v": {
+        "isMine": false,
+        "neighbours": "2"
+      },
+      "at": "2026-12-13T04:27:15.929Z"
+    },
+    {
+      "k": "  cell 36",
+      "v": {
+        "isMine": false,
+        "neighbours": "0"
+      },
+      "at": "2026-12-13T04:27:15.929Z"
+    },
+    {
+      "k": "cashOut",
+      "v": {
+        "tx": "0x0803a932ee900e83f1445e112ab2789c761d2c6a1fa9167fdad5ead7d3d00f21"
+      },
+      "at": "2026-12-13T04:27:26.445Z"
+    },
+    {
+      "k": "publicDecrypt",
+      "v": {
+        "safe": "6",
+        "board": "0x104899808",
+        "alive": true
+      },
+      "at": "2026-12-13T04:27:30.537Z"
+    },
+    {
+      "k": "finalize (KMS signatures checked on-chain)",
+      "v": {
+        "tx": "0x50f6db8bf9145ff7418fb59ac9c4551c8b5d68a54026ddc2e042765644581574",
+        "status": "3",
+        "score": "6",
+        "mines": "9"
+      },
+      "at": "2026-12-13T04:27:40.929Z"
+    }
+  ]
+}

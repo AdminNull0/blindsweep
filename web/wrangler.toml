@@ -1,0 +1,8 @@
+name = "blindsweep"
+compatibility_date = "2026-12-01"
+account_id = "c3e7b928d67f0b919635b1e50d1525d2"
+
+# Static site only: the game talks to Sepolia and the Zama relayer straight from the browser.
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"

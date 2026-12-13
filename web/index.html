@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Blindsweep: Minesweeper on a board nobody can read</title>
+    <meta name="description" content="An on-chain Minesweeper on Sepolia where the mine field is an FHE ciphertext. Built on the Zama Protocol." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#board">Skip to the board</a>
+    <header class="top">
+      <div class="brand">
+        <img src="/favicon.svg" alt="" width="22" height="22" />
+        <span class="brand-name">Blindsweep</span>
+        <span class="chip">Sepolia · Zama Protocol</span>
+      </div>
+      <nav class="top-actions" aria-label="Primary">
+        <a href="#leaderboard">Leaderboard</a>
+        <a href="#audit">Audit a game</a>
+        <a id="repo-link" href="#" rel="noopener">Source</a>
+        <button id="connect" class="btn btn-primary" type="button">Connect wallet</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title">Minesweeper on a board <em>nobody can read.</em></h1>
+        <p class="lede">
+          The mine field is drawn with encrypted on-chain randomness and stays a fully homomorphic ciphertext. Not the deployer, not
+          a node operator, not another player can look at it. You only ever learn the answer to the cell you just opened.
+        </p>
+        <ol class="spec">
+          <li><span class="num">01</span><strong>Sealed draw.</strong> 10 mines drawn with <code>FHE.randEuint8</code> inside the contract. The board handle is granted to no one.</li>
+          <li><span class="num">02</span><strong>Private answers.</strong> Each opened cell yields two ciphertexts, “mine?” and “mines around”, that only your wallet can decrypt.</li>
+          <li><span class="num">03</span><strong>Public audit.</strong> On cash-out the KMS decrypts board and score; the contract checks the signatures, so anyone can re-check every answer.</li>
+        </ol>
+      </section>
+
+      <section class="play" aria-label="Game">
+        <div class="board-wrap">
+          <div class="board-head">
+            <span class="cols" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></span>
+          </div>
+          <div id="board" class="board" role="group" aria-label="Mine field, 8 by 8. Arrow keys move between cells."></div>
+          <p class="hint">Click cells to select up to 8, then open them in one transaction. Press <kbd>F</kbd> on a focused cell to flag it.</p>
+        </div>
+
+        <aside class="panel" aria-label="Game status">
+          <dl class="kpis">
+            <div><dt>Game</dt><dd id="k-game">-</dd></div>
+            <div><dt>Mines</dt><dd id="k-mines">-</dd></div>
+            <div><dt>Safe opened</dt><dd id="k-safe">-</dd></div>
+            <div><dt>Moves</dt><dd id="k-moves">-</dd></div>
+          </dl>
+          <p id="status" class="status" role="status" aria-live="polite">Connect a Sepolia wallet to start. Reading the leaderboard needs no wallet.</p>
+          <div class="actions">
+            <button id="new-game" class="btn btn-primary" type="button" disabled>New sealed board</button>
+            <button id="open-sel" class="btn" type="button" disabled>Open selected (0)</button>
+            <button id="cash-out" class="btn btn-ghost" type="button" disabled>Cash out &amp; reveal</button>
+          </div>
+          <h2 class="sub">On-chain activity</h2>
+          <ol id="log" class="log"></ol>
+          <details class="why">
+            <summary>Why does a move take a minute or two?</summary>
+            <p>
+              Your transaction only records <em>symbolic</em> FHE operations on Sepolia. Zama's coprocessors then evaluate them on the
+              ciphertext, and the KMS threshold network re-encrypts the two answers to your browser key. Batching up to 8 cells per
+              transaction pays that round trip once.
+            </p>
+          </details>
+        </aside>
+      </section>
+
+      <section id="leaderboard" class="block" aria-labelledby="lb-title">
+        <div class="block-head">
+          <h2 id="lb-title">Leaderboard</h2>
+          <p>Every row was finalized with KMS-signed cleartexts checked by the contract.</p>
+          <button id="lb-refresh" class="btn btn-ghost" type="button">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th scope="col">Game</th><th scope="col">Player</th><th scope="col" class="n">Safe cells</th><th scope="col" class="n">Mines</th><th scope="col" class="n">Moves</th><th scope="col">Result</th><th scope="col">Audit</th></tr>
+            </thead>
+            <tbody id="lb-body"><tr><td colspan="7" class="muted">Loading from Sepolia…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="audit" class="block" aria-labelledby="audit-title">
+        <div class="block-head">
+          <h2 id="audit-title">Audit a game</h2>
+          <p>Load any game by number. Finished games show the revealed board and recompute every opened cell from it.</p>
+        </div>
+        <form id="audit-form" class="audit-form">
+          <label for="audit-id">Game number</label>
+          <input id="audit-id" name="audit-id" inputmode="numeric" pattern="[0-9]+" required autocomplete="off" />
+          <button class="btn" type="submit">Load</button>
+        </form>
+        <div id="audit-out" class="audit-out"></div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>Contract <a id="contract-link" href="#" rel="noopener"></a></span>
+      <span>Built on the Zama Protocol (FHEVM). Sepolia testnet: no real funds.</span>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,86 @@
+{
+  "contract": "0x363ed27F82Fa7276316Bc45bC4b5Ec76F320450B",
+  "gameId": "2",
+  "log": [
+    {
+      "k": "player",
+      "v": "0x06D4BDb91b211386076473bC8d1086dd0BeBA16a",
+      "at": "2026-12-13T04:12:41.461Z"
+    },
+    {
+      "k": "balance ETH",
+      "v": "0.049997408531460118",
+      "at": "2026-12-13T04:12:41.655Z"
+    },
+    {
+      "k": "startGame",
+      "v": {
+        "tx": "0x3eb431f57b4bda628d4ed9337cc4b116fb1896e8a250939955f11f96d10e1982",
+        "gas": "3000400",
+        "gameId": "2"
+      },
+      "at": "2026-12-13T04:12:52.144Z"
+    },
+    {
+      "k": "mines (decrypted by player only)",
+      "v": "9",
+      "at": "2026-12-13T04:12:59.873Z"
+    },
+    {
+      "k": "openCell 27",
+      "v": {
+        "tx": "0x2a6dfc072ab475240a24dce935b96e2d38867bff703e8f7031e3962e3c8852d0",
+        "gas": "1560599",
+        "isMine": false,
+        "neighbours": "2"
+      },
+      "at": "2026-12-13T04:13:23.589Z"
+    },
+    {
+      "k": "openCell 0",
+      "v": {
+        "tx": "0x3746e33520cfb286d30d9c80f944fe88090d3b0459d3a20e619843467c80474f",
+        "gas": "1559081",
+        "isMine": false,
+        "neighbours": "0"
+      },
+      "at": "2026-12-13T04:13:45.989Z"
+    },
+    {
+      "k": "openCell 63",
+      "v": {
+        "tx": "0xd7d1597e2c3c7f740bc7cb041d80b03cd1d456dba7905fd3b47052cb3e12b3df",
+        "gas": "1559312",
+        "isMine": true,
+        "neighbours": "0"
+      },
+      "at": "2026-12-13T04:13:56.574Z"
+    },
+    {
+      "k": "cashOut",
+      "v": {
+        "tx": "0x65e885d0fc1bd65fe16611338ae076fae8259fa82097d8759a2361510f770003"
+      },
+      "at": "2026-12-13T04:14:06.739Z"
+    },
+    {
+      "k": "publicDecrypt",
+      "v": {
+        "safe": "2",
+        "board": "0x8004010500120404",
+        "alive": false
+      },
+      "at": "2026-12-13T04:14:10.764Z"
+    },
+    {
+      "k": "finalize (KMS signatures checked on-chain)",
+      "v": {
+        "tx": "0x0521fb80b1a59bdf39a57211ee3c82b22202315e9e8eb47f1e8844d7a36cd6f6",
+        "status": "3",
+        "score": "2",
+        "mines": "9"
+      },
+      "at": "2026-12-13T04:14:16.921Z"
+    }
+  ]
+}
