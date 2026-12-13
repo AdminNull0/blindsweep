@@ -151,6 +151,14 @@
   .kpis div:first-child { border-inline-start: 0; }
   .kpis dt { font-size: 12px; color: var(--text-faint); }
   .kpis dd { margin: 2px 0 0; font: 600 20px var(--font-mono); }
+  .chips-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block: 10px; border-block: 1px solid var(--line); }
+  .chips-bal { display: grid; margin-inline-end: auto; }
+  .chips-bal .lbl { font-size: 12px; color: var(--text-faint); }
+  .chips-bal strong { font: 600 20px var(--font-mono); color: var(--accent-strong); }
+  .stake-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .stake-row label { font-size: 14px; color: var(--text-muted); }
+  .stake-row input { background: var(--surface-0); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 8px 10px; min-height: 44px; inline-size: 96px; font: 15px var(--font-mono); }
+  .small { font-size: 12px; flex: 1 1 220px; }
   .status { margin: 0; min-height: 3em; color: var(--text); overflow-wrap: anywhere; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .sub { margin: 4px 0 0; font-size: 13px; color: var(--text-faint); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }

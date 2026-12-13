@@ -6,7 +6,22 @@ returns two encrypted answers that only the player's wallet can decrypt. At the 
 publicly and the contract **verifies the KMS signatures** before recording the result, so anyone can audit every answer.
 
 - **Live game:** https://blindsweep.admin-null0.workers.dev
-- **Contract (Sepolia):** [`0x1274eEDdEC8028C679739e66d825863B729e5cEc`](https://sepolia.etherscan.io/address/0x1274eEDdEC8028C679739e66d825863B729e5cEc)
+- **Game contract (Sepolia):** [`0x94Fc0616A5A69aBA6B10F2ebf9D0189d76c1eAdD`](https://sepolia.etherscan.io/address/0x94Fc0616A5A69aBA6B10F2ebf9D0189d76c1eAdD)
+- **SweepChips, ERC-7984 confidential token (Sepolia):** [`0x276281f2bCc9e3e75931Ff3107bF25eACa2f383a`](https://sepolia.etherscan.io/address/0x276281f2bCc9e3e75931Ff3107bF25eACa2f383a)
+
+## Encrypted stakes with ERC-7984 chips
+
+Blindsweep ships its own confidential token, **SweepChips** (OpenZeppelin `ERC7984`, play money, 100 free chips every
+12 h). A game can be free or staked:
+
+1. The browser encrypts the stake (`createEncryptedInput(...).add64(stake)`), so the amount never appears on-chain.
+2. `startGameStaked` clamps it under encryption (`FHE.min(stake, 1000)`) and asks the token to burn it. ERC-7984 uses a
+   safe encrypted decrease: if the balance is short, **0** chips are taken, and nobody but the player can tell.
+3. At cash-out the payout is computed homomorphically, `alive ? stake * (8 + safe) / 8 : 0` (+12.5% per safe cell), and
+   minted as an encrypted amount. The score becomes public for the leaderboard; **stake, payout and balance never do**.
+
+Real Sepolia run (`contracts-hh/e2e/`): claim 100 chips, encrypted stake of 40, 6 safe cells, cash-out. The player
+decrypted `taken = 40`, `paid = 70` (= 40 × 14 / 8) and a final balance of 130. The cash-out with payout costs 2.09M HCU.
 - Zama Developer Program, Mainnet Season 5: Confidential Gaming.
 
 ## Why this needs FHE
@@ -63,12 +78,14 @@ Requirements: Node.js 20+.
 cd contracts-hh
 npm install
 npm run compile
-npx hardhat test test/Blindsweep.ts        # 8 tests on the FHEVM mock, including HCU limits and forged-proof rejection
+npx hardhat test test/Blindsweep.ts        # 12 tests on the FHEVM mock: answers audit, HCU limits, forged proof, stakes/payouts
 
 # Deploy to Sepolia (MNEMONIC from your environment; public RPC by default, override with SEPOLIA_RPC_URL)
 MNEMONIC="..." npx hardhat deploy --network sepolia
 # Real end-to-end game through the Zama relayer + KMS (writes e2e/sepolia-game-<id>.json)
-MNEMONIC="..." node scripts/e2e-sepolia.mjs <contract> 0 7 56 63 27 36
+MNEMONIC="..." node scripts/e2e-sepolia.mjs <game-contract> 0 7 56 63 27 36
+# same with an encrypted ERC-7984 stake of 40 chips (claims the faucet first if needed)
+STAKE=40 MNEMONIC="..." node scripts/e2e-sepolia.mjs <game-contract> 0 7 56 63 27 36
 
 cd ../web
 npm install

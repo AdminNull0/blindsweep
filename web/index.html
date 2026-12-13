@@ -55,6 +55,16 @@
             <div><dt>Safe opened</dt><dd id="k-safe">-</dd></div>
             <div><dt>Moves</dt><dd id="k-moves">-</dd></div>
           </dl>
+          <div class="chips-row" aria-label="Confidential chips">
+            <div class="chips-bal"><span class="lbl">Your SWEEP chips (ERC-7984)</span><strong id="k-chips">sealed</strong></div>
+            <button id="chips-show" class="btn btn-ghost" type="button" disabled>Decrypt balance</button>
+            <button id="chips-claim" class="btn btn-ghost" type="button" disabled>Claim 100 free chips</button>
+          </div>
+          <div class="stake-row">
+            <label for="stake">Encrypted stake</label>
+            <input id="stake" inputmode="numeric" pattern="[0-9]*" value="0" autocomplete="off" />
+            <span class="muted small">0 = free game. Each safe cell adds 12.5% if you cash out alive; a mine loses the stake. Only you can see it.</span>
+          </div>
           <p id="status" class="status" role="status" aria-live="polite">Connect a Sepolia wallet to start. Reading the leaderboard needs no wallet.</p>
           <div class="actions">
             <button id="new-game" class="btn btn-primary" type="button" disabled>New sealed board</button>

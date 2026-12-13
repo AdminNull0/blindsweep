@@ -1,55 +1,67 @@
 {
-  "contract": "0x1274eEDdEC8028C679739e66d825863B729e5cEc",
+  "contract": "0x94Fc0616A5A69aBA6B10F2ebf9D0189d76c1eAdD",
   "gameId": "1",
   "log": [
     {
       "k": "player",
       "v": "0x06D4BDb91b211386076473bC8d1086dd0BeBA16a",
-      "at": "2026-12-13T04:26:40.698Z"
+      "at": "2026-12-13T05:44:01.128Z"
     },
     {
       "k": "balance ETH",
-      "v": "0.049993761407318003",
-      "at": "2026-12-13T04:26:40.887Z"
+      "v": "0.049989154166659616",
+      "at": "2026-12-13T05:44:01.330Z"
     },
     {
-      "k": "startGame",
+      "k": "chips.claim (100 confidential chips)",
       "v": {
-        "tx": "0x4fe9a394200a4a2afa9af1a62fd940811312efc27dcb25ac96fad58809bef267",
-        "gas": "3196244",
+        "tx": "0x899b79e619489cbfde33a1802c6a38ce909c0d2fc5c4fe2af3711e32074a4e77"
+      },
+      "at": "2026-12-13T05:44:16.034Z"
+    },
+    {
+      "k": "chip balance before (decrypted by player only)",
+      "v": "100",
+      "at": "2026-12-13T05:44:20.186Z"
+    },
+    {
+      "k": "startGameStaked (stake encrypted in the browser/client)",
+      "v": {
+        "tx": "0xecae707470bcba0bc1fde4cfc7fe446aae5d912843aed456fee76bb912c20afa",
+        "gas": "4460332",
         "gameId": "1"
       },
-      "at": "2026-12-13T04:26:51.299Z"
+      "at": "2026-12-13T05:44:50.861Z"
     },
     {
       "k": "mines (decrypted by player only)",
-      "v": "9",
-      "at": "2026-12-13T04:26:57.866Z"
+      "v": "10",
+      "at": "2026-12-13T05:44:58.362Z"
     },
     {
       "k": "openCells [0,7,56,63,27,36]",
       "v": {
-        "tx": "0x28ca4504f089473c40d00fa360524dfa4e431a7b161b1d39267dd0d9564c7116",
-        "gas": "8760040",
-        "secondsToAnswers": 18
+        "tx": "0xd6d81cf416fa3d3bd09c451a5ce61c01a2dde9c02aeca29230a52852014ae8c1",
+        "gas": "8760673",
+        "secondsToAnswers": 14
       },
-      "at": "2026-12-13T04:27:15.927Z"
+      "at": "2026-12-13T05:45:12.585Z"
     },
     {
       "k": "  cell 0",
       "v": {
         "isMine": false,
-        "neighbours": "0"
+        "neighbours": "1"
       },
-      "at": "2026-12-13T04:27:15.927Z"
+      "at": "2026-12-13T05:45:12.585Z"
     },
     {
       "k": "  cell 7",
       "v": {
         "isMine": false,
-        "neighbours": "1"
+        "neighbours": "0"
       },
-      "at": "2026-12-13T04:27:15.928Z"
+      "at": "2026-12-13T05:45:12.585Z"
     },
     {
       "k": "  cell 56",
@@ -57,7 +69,7 @@
         "isMine": false,
         "neighbours": "0"
       },
-      "at": "2026-12-13T04:27:15.928Z"
+      "at": "2026-12-13T05:45:12.585Z"
     },
     {
       "k": "  cell 63",
@@ -65,49 +77,63 @@
         "isMine": false,
         "neighbours": "0"
       },
-      "at": "2026-12-13T04:27:15.928Z"
+      "at": "2026-12-13T05:45:12.586Z"
     },
     {
       "k": "  cell 27",
       "v": {
         "isMine": false,
-        "neighbours": "2"
+        "neighbours": "0"
       },
-      "at": "2026-12-13T04:27:15.929Z"
+      "at": "2026-12-13T05:45:12.586Z"
     },
     {
       "k": "  cell 36",
       "v": {
         "isMine": false,
-        "neighbours": "0"
+        "neighbours": "1"
       },
-      "at": "2026-12-13T04:27:15.929Z"
+      "at": "2026-12-13T05:45:12.586Z"
     },
     {
       "k": "cashOut",
       "v": {
-        "tx": "0x0803a932ee900e83f1445e112ab2789c761d2c6a1fa9167fdad5ead7d3d00f21"
+        "tx": "0xa39441b6999931d31c8ffc74618e4784a3d46b1b995cc83a1b42349f7c6bb705"
       },
-      "at": "2026-12-13T04:27:26.445Z"
+      "at": "2026-12-13T05:45:27.181Z"
     },
     {
       "k": "publicDecrypt",
       "v": {
         "safe": "6",
-        "board": "0x104899808",
+        "board": "0x408270000801600",
         "alive": true
       },
-      "at": "2026-12-13T04:27:30.537Z"
+      "at": "2026-12-13T05:45:31.302Z"
     },
     {
       "k": "finalize (KMS signatures checked on-chain)",
       "v": {
-        "tx": "0x50f6db8bf9145ff7418fb59ac9c4551c8b5d68a54026ddc2e042765644581574",
+        "tx": "0xd84165fb3138842886649a34bfe3e2994cb884f58a3b1768d75edc8b12ca8961",
         "status": "3",
         "score": "6",
-        "mines": "9"
+        "mines": "10"
       },
-      "at": "2026-12-13T04:27:40.929Z"
+      "at": "2026-12-13T05:45:41.524Z"
+    },
+    {
+      "k": "stake / payout (decrypted by player only)",
+      "v": {
+        "taken": "40",
+        "paid": "70",
+        "expected": "70"
+      },
+      "at": "2026-12-13T05:45:45.663Z"
+    },
+    {
+      "k": "chip balance after",
+      "v": "130",
+      "at": "2026-12-13T05:45:48.827Z"
     }
   ]
 }

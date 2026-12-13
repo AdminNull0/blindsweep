@@ -3,7 +3,7 @@ import { ethers, fhevm } from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { expect } from "chai";
 import { FhevmType } from "@fhevm/hardhat-plugin";
-import { Blindsweep, Blindsweep__factory } from "../types";
+import { Blindsweep, Blindsweep__factory, SweepChips } from "../types";
 
 // Plaintext reference implementation used to audit every encrypted answer.
 function neighbourMask(cell: number): bigint {
@@ -27,6 +27,69 @@ describe("Blindsweep", function () {
   let bob: HardhatEthersSigner;
   let game: Blindsweep;
   let addr: string;
+  let chips: SweepChips;
+  let chipsAddr: string;
+
+  const balanceOf = async (who: HardhatEthersSigner) =>
+    fhevm.userDecryptEuint(FhevmType.euint64, await chips.confidentialBalanceOf(who.address), chipsAddr, who);
+
+  async function startStaked(player: HardhatEthersSigner, amount: number) {
+    const enc = await fhevm.createEncryptedInput(addr, player.address).add64(amount).encrypt();
+    const rc = await (await game.connect(player).startGameStaked(enc.handles[0], enc.inputProof)).wait();
+    return { id: await game.gameCount(), rc };
+  }
+
+  it("ERC-7984 chips: faucet, cooldown, only the game can burn or mint", async function () {
+    await (await chips.connect(alice).claim()).wait();
+    expect(await balanceOf(alice)).to.eq(100n);
+    await expect(chips.connect(alice).claim()).to.be.revertedWithCustomError(chips, "CoolingDown");
+    await expect(chips.connect(bob).takeStake(alice.address, ethers.ZeroHash)).to.be.revertedWithCustomError(chips, "OnlyGame");
+    await expect(chips.connect(bob).payout(bob.address, ethers.ZeroHash)).to.be.revertedWithCustomError(chips, "OnlyGame");
+    await expect(chips.setGame(bob.address)).to.be.revertedWithCustomError(chips, "GameAlreadySet");
+  });
+
+  it("encrypted stake: cashing out with no move returns exactly the stake", async function () {
+    await (await chips.connect(alice).claim()).wait();
+    const { id } = await startStaked(alice, 40);
+    const st = await game.getStake(id);
+    expect(st.staked).to.eq(true);
+    expect(await fhevm.userDecryptEuint(FhevmType.euint64, st.amount, addr, alice)).to.eq(40n);
+    expect(await balanceOf(alice)).to.eq(60n);
+    await (await game.connect(alice).cashOut(id)).wait();
+    const paid = await fhevm.userDecryptEuint(FhevmType.euint64, (await game.getStake(id)).payoutHandle, addr, alice);
+    expect(paid).to.eq(40n);
+    expect(await balanceOf(alice)).to.eq(100n);
+  });
+
+  it("encrypted payout = stake * (8 + safe) / 8 if alive, 0 after a mine; matches the revealed score", async function () {
+    await (await chips.connect(alice).claim()).wait();
+    const { id } = await startStaked(alice, 80);
+    const rc = await (await game.connect(alice).openCells(id, [0, 7, 56, 63, 27, 36, 9, 54])).wait();
+    const info = fhevm.computeTransactionHCU(rc!);
+    expect(info.globalHCU).to.be.lt(20_000_000);
+    const cashRc = await (await game.connect(alice).cashOut(id)).wait();
+    const cashInfo = fhevm.computeTransactionHCU(cashRc!);
+    console.log(`      cashOut with payout: gas ${cashRc!.gasUsed}, HCU ${cashInfo.globalHCU}, depth ${cashInfo.maxHCUDepth}`);
+    expect(cashInfo.globalHCU).to.be.lt(20_000_000);
+    expect(cashInfo.maxHCUDepth).to.be.lt(5_000_000);
+    const h = await game.getHandles(id);
+    const res = await fhevm.publicDecrypt([h.safe, h.board, h.alive]);
+    const safe = res.clearValues[h.safe] as bigint;
+    const alive = res.clearValues[h.alive] as boolean;
+    const expected = alive ? (80n * (8n + safe)) / 8n : 0n;
+    const paid = await fhevm.userDecryptEuint(FhevmType.euint64, (await game.getStake(id)).payoutHandle, addr, alice);
+    expect(paid).to.eq(expected);
+    expect(await balanceOf(alice)).to.eq(20n + expected);
+  });
+
+  it("a stake larger than the balance takes 0 chips and pays 0, without revealing anything", async function () {
+    await (await chips.connect(bob).claim()).wait();
+    const { id } = await startStaked(bob, 500);
+    expect(await fhevm.userDecryptEuint(FhevmType.euint64, (await game.getStake(id)).amount, addr, bob)).to.eq(0n);
+    expect(await balanceOf(bob)).to.eq(100n);
+    await (await game.connect(bob).cashOut(id)).wait();
+    expect(await balanceOf(bob)).to.eq(100n);
+  });
 
   before(async function () {
     [, alice, bob] = await ethers.getSigners();
@@ -34,9 +97,12 @@ describe("Blindsweep", function () {
 
   beforeEach(async function () {
     if (!fhevm.isMock) this.skip();
+    chips = (await (await ethers.getContractFactory("SweepChips")).deploy()) as SweepChips;
+    chipsAddr = await chips.getAddress();
     const factory = (await ethers.getContractFactory("Blindsweep")) as Blindsweep__factory;
-    game = (await factory.deploy()) as Blindsweep;
+    game = (await factory.deploy(chipsAddr)) as Blindsweep;
     addr = await game.getAddress();
+    await (await chips.setGame(addr)).wait();
   });
 
   async function start(player: HardhatEthersSigner) {

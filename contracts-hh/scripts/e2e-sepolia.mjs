@@ -30,9 +30,37 @@ async function userDecrypt(handles) {
   return handles.map((h) => r[h])
 }
 
-let rc = await (await game.startGame()).wait()
+// Optional encrypted stake in confidential ERC-7984 chips: STAKE=<n>
+const STAKE = process.env.STAKE ? Number(process.env.STAKE) : 0
+const chipsAbi = JSON.parse(readFileSync(new URL('../artifacts/contracts/SweepChips.sol/SweepChips.json', import.meta.url))).abi
+const chips = new ethers.Contract(await game.chips(), chipsAbi, wallet)
+const chipsAddr = await chips.getAddress()
+let eip2, sig2
+async function chipBalance() {
+  if (!eip2) {
+    eip2 = fhe.createEIP712(kp.publicKey, [chipsAddr], start, 1)
+    sig2 = await wallet.signTypedData(eip2.domain, { UserDecryptRequestVerification: eip2.types.UserDecryptRequestVerification }, eip2.message)
+  }
+  const h = await chips.confidentialBalanceOf(wallet.address)
+  if (h === ethers.ZeroHash) return 0n
+  const r = await fhe.userDecrypt([{ handle: h, contractAddress: chipsAddr }], kp.privateKey, kp.publicKey, sig2.replace('0x', ''), [chipsAddr], wallet.address, start, 1)
+  return r[h]
+}
+
+let rc
+if (STAKE) {
+  if (Number(await chips.lastClaim(wallet.address)) === 0) {
+    rc = await (await chips.claim()).wait()
+    step('chips.claim (100 confidential chips)', { tx: rc.hash })
+  }
+  step('chip balance before (decrypted by player only)', (await chipBalance()).toString())
+  const enc = await fhe.createEncryptedInput(address, wallet.address).add64(STAKE).encrypt()
+  rc = await (await game.startGameStaked(enc.handles[0], enc.inputProof)).wait()
+} else {
+  rc = await (await game.startGame()).wait()
+}
 const id = await game.gameCount()
-step('startGame', { tx: rc.hash, gas: rc.gasUsed.toString(), gameId: id.toString() })
+step(STAKE ? 'startGameStaked (stake encrypted in the browser/client)' : 'startGame', { tx: rc.hash, gas: rc.gasUsed.toString(), gameId: id.toString() })
 const h0 = await game.getHandles(id)
 const [mines] = await userDecrypt([h0.mines])
 step('mines (decrypted by player only)', mines.toString())
@@ -60,6 +88,12 @@ step('publicDecrypt', { safe: safe.toString(), board: '0x' + BigInt(board).toStr
 rc = await (await game.finalize(id, safe, board, alive, pub.decryptionProof)).wait()
 const g = await game.getGame(id)
 step('finalize (KMS signatures checked on-chain)', { tx: rc.hash, status: g.status.toString(), score: g.clearSafe.toString(), mines: g.clearMines.toString() })
+if (STAKE) {
+  const st = await game.getStake(id)
+  const [taken, paid] = await userDecrypt([st.amount, st.payoutHandle])
+  step('stake / payout (decrypted by player only)', { taken: taken.toString(), paid: paid.toString(), expected: (alive ? (BigInt(taken) * (8n + BigInt(safe))) / 8n : 0n).toString() })
+  step('chip balance after', (await chipBalance()).toString())
+}
 
 mkdirSync(new URL('../e2e/', import.meta.url), { recursive: true })
 writeFileSync(new URL(`../e2e/sepolia-game-${id}.json`, import.meta.url), JSON.stringify({ contract: address, gameId: id.toString(), log }, null, 2))

@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import {FHE, ebool, euint8, euint64} from "@fhevm/solidity/lib/FHE.sol";
+import {FHE, ebool, euint8, euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
 import {ZamaEthereumConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
+
+interface ISweepChips {
+    function takeStake(address player, euint64 amount) external returns (euint64);
+    function payout(address player, euint64 amount) external returns (euint64);
+}
 
 /// @title Blindsweep: Minesweeper whose board nobody can read, not even the contract owner
 /// @notice The 8x8 mine field is drawn with on-chain encrypted randomness and stays an FHE ciphertext.
@@ -20,6 +25,26 @@ contract Blindsweep is ZamaEthereumConfig {
     uint256 public constant IDLE_TIMEOUT = 1 hours;
     /// @notice Max cells per openCells() call; keeps a batch under the 20M HCU / 5M depth per-tx limits.
     uint8 public constant MAX_BATCH = 8;
+    /// @notice Stakes above this are clamped (under encryption) so the payout math cannot overflow.
+    uint64 public constant MAX_STAKE = 1000;
+
+    /// @notice Confidential ERC-7984 chips used for optional encrypted stakes and payouts.
+    ISweepChips public immutable chips;
+
+    struct Stake {
+        euint64 amount; // chips actually taken from the player (0 if the balance was short)
+        euint64 payout; // alive ? amount * (8 + safe) / 8 : 0, minted to the player at the reveal
+        bool staked;
+    }
+
+    mapping(uint256 gameId => Stake) private _stakes;
+
+    event StakePlaced(uint256 indexed gameId, address indexed player, bytes32 stakeHandle);
+    event PayoutMinted(uint256 indexed gameId, address indexed player, bytes32 payoutHandle);
+
+    constructor(address chips_) {
+        chips = ISweepChips(chips_);
+    }
 
     enum Status {
         None,
@@ -98,8 +123,28 @@ contract Blindsweep is ZamaEthereumConfig {
 
     // ------------------------------------------------------------------ gameplay
 
-    /// @notice Start a new game. The board is generated entirely under encryption.
+    /// @notice Start a free game. The board is generated entirely under encryption.
     function startGame() external returns (uint256 gameId) {
+        gameId = _start();
+    }
+
+    /// @notice Start a game with an encrypted stake of SweepChips. Nobody but the player learns the stake, whether it was
+    /// covered by the balance, or the payout. Cash out alive and each safe cell adds 12.5% to the stake; hit a mine and
+    /// the stake is lost.
+    function startGameStaked(externalEuint64 encStake, bytes calldata inputProof) external returns (uint256 gameId) {
+        gameId = _start();
+        euint64 wanted = FHE.min(FHE.fromExternal(encStake, inputProof), MAX_STAKE);
+        FHE.allowTransient(wanted, address(chips));
+        euint64 taken = chips.takeStake(msg.sender, wanted);
+        Stake storage s = _stakes[gameId];
+        s.amount = taken;
+        s.staked = true;
+        FHE.allowThis(taken);
+        FHE.allow(taken, msg.sender);
+        emit StakePlaced(gameId, msg.sender, FHE.toBytes32(taken));
+    }
+
+    function _start() private returns (uint256 gameId) {
         gameId = ++gameCount;
         Game storage g = _games[gameId];
         g.player = msg.sender;
@@ -324,6 +369,25 @@ contract Blindsweep is ZamaEthereumConfig {
         FHE.makePubliclyDecryptable(g.board);
         FHE.makePubliclyDecryptable(g.alive);
         emit RevealRequested(gameId, msg.sender, FHE.toBytes32(g.safe), FHE.toBytes32(g.board), FHE.toBytes32(g.alive));
+
+        Stake storage s = _stakes[gameId];
+        if (s.staked) {
+            // Settled under encryption: the score becomes public, the stake and the payout never do.
+            euint64 grown = FHE.div(FHE.mul(s.amount, FHE.add(FHE.asEuint64(g.safe), uint64(8))), 8);
+            euint64 owed = FHE.select(g.alive, grown, FHE.asEuint64(0));
+            FHE.allowTransient(owed, address(chips));
+            euint64 paid = chips.payout(g.player, owed);
+            s.payout = paid;
+            FHE.allowThis(paid);
+            FHE.allow(paid, g.player);
+            emit PayoutMinted(gameId, g.player, FHE.toBytes32(paid));
+        }
+    }
+
+    /// @notice Encrypted stake and payout handles of a staked game (decryptable by the player only).
+    function getStake(uint256 gameId) external view returns (bool staked, bytes32 amount, bytes32 payoutHandle) {
+        Stake storage s = _stakes[gameId];
+        return (s.staked, FHE.toBytes32(s.amount), FHE.toBytes32(s.payout));
     }
 
     /// @dev SWAR popcount on a ciphertext using only scalar operands (cheap in HCU).

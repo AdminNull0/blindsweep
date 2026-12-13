@@ -17,6 +17,10 @@ const els = {
   kMines: $('k-mines'),
   kSafe: $('k-safe'),
   kMoves: $('k-moves'),
+  kChips: $('k-chips'),
+  chipsShow: $<HTMLButtonElement>('chips-show'),
+  chipsClaim: $<HTMLButtonElement>('chips-claim'),
+  stake: $<HTMLInputElement>('stake'),
   lbBody: $('lb-body'),
   lbRefresh: $<HTMLButtonElement>('lb-refresh'),
   auditForm: $<HTMLFormElement>('audit-form'),
@@ -111,6 +115,9 @@ function updateControls() {
   const g = state.game
   const active = g?.status === 1
   els.newGame.disabled = !state.session || state.busy
+  els.chipsShow.disabled = !state.session || state.busy
+  els.chipsClaim.disabled = !state.session || state.busy
+  els.stake.disabled = !state.session || state.busy
   els.openSel.disabled = !active || !state.alive || state.busy || state.selected.size === 0
   els.openSel.textContent = `Open selected (${state.selected.size})`
   els.cashOut.disabled = !active || state.busy
@@ -237,8 +244,17 @@ async function loadOwnGame(id: bigint) {
 async function newGame() {
   await withBusy(async () => {
     const s = state.session!
-    setStatus('Drawing 10 encrypted mines on-chain… confirm in your wallet.')
-    const tx = await s.contract.startGame()
+    const stake = /^\d+$/.test(els.stake.value) ? Math.min(Number(els.stake.value), 1000) : 0
+    let tx
+    if (stake > 0) {
+      setStatus(`Encrypting your stake of ${stake} chips in the browser…`)
+      const enc = await s.encryptStake(stake)
+      setStatus('Drawing 10 encrypted mines and taking your encrypted stake… confirm in your wallet.')
+      tx = await s.contract.startGameStaked(enc.handle, enc.proof)
+    } else {
+      setStatus('Drawing 10 encrypted mines on-chain… confirm in your wallet.')
+      tx = await s.contract.startGame()
+    }
     log('startGame sent', tx.hash)
     const rc = await tx.wait()
     const ev = eventsOf(rc, 'GameStarted')[0]
@@ -326,7 +342,14 @@ async function finalizeGame(id: bigint) {
   log('finalize sent (contract checks KMS signatures)', tx.hash)
   await tx.wait()
   state.game = await getGame(id)
-  setStatus(`Game #${id} is public: ${state.game.clearSafe} safe cells, ${state.game.clearMines} mines. Every answer can now be audited.`)
+  let payoutText = ''
+  const st = await s.contract.getStake(id)
+  if (st.staked && state.game.player.toLowerCase() === s.address.toLowerCase()) {
+    const r = await s.userDecrypt([st.amount, st.payoutHandle], (sec) => setStatus(`Decrypting your private payout… ${sec}s`))
+    payoutText = ` Your private stake ${r[String(st.amount).toLowerCase()]} chips paid out ${r[String(st.payoutHandle).toLowerCase()]} chips (visible only to you).`
+    await showChips()
+  }
+  setStatus(`Game #${id} is public: ${state.game.clearSafe} safe cells, ${state.game.clearMines} mines.${payoutText} Every answer can now be audited.`)
   await refreshLeaderboard()
   await showAudit(id)
 }
@@ -457,7 +480,29 @@ async function publishFor(id: bigint) {
   })
 }
 
+// ---------------------------------------------------------------- chips
+
+async function showChips() {
+  const s = state.session!
+  els.kChips.textContent = 'decrypting…'
+  const bal = await s.chipBalance((sec) => (els.kChips.textContent = `decrypting… ${sec}s`))
+  els.kChips.textContent = String(bal)
+}
+
+async function claimChips() {
+  await withBusy(async () => {
+    const tx = await state.session!.chips.claim()
+    log('Claim 100 confidential chips', tx.hash)
+    await tx.wait()
+    setStatus('100 chips minted. Your balance is encrypted; decrypting it for you…')
+    await showChips()
+  })
+}
+
 // ---------------------------------------------------------------- wiring
+
+els.chipsShow.addEventListener('click', () => void withBusy(showChips))
+els.chipsClaim.addEventListener('click', () => void claimChips())
 
 els.connect.addEventListener('click', () => void connect())
 els.newGame.addEventListener('click', () => void newGame())
