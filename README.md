@@ -109,6 +109,7 @@ npm run dev          # local preview; set the contract address in src/config.ts
 - Which cells you opened is public (each move is a public transaction); what they contain is not.
 - Latency is that of Sepolia plus the Zama coprocessor/KMS (18 s to about 3 min per move in our runs).
 - Testnet only. The contract is not audited.
+- **Disclaimer:** This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
 ## License
 
